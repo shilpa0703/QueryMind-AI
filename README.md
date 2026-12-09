@@ -174,4 +174,24 @@ This is an educational portfolio project, not a production-hardened database ser
 
 QueryMind AI was developed as a hands-on AI engineering portfolio project to explore Large Language Models, Natural Language Processing, database interaction, prompt engineering, SQL validation, and application development.
 
+---
+
+## 📸 Application Screenshots
+
+### 1. Dashboard
+![QueryMind Dashboard](screenshots/dashboard.png)
+
+### 2. AI Query Assistant
+![AI Query Assistant](screenshots/query_assistant.png)
+
+### 3. Generated SQL and Results
+![SQL Results](screenshots/sql_results.png)
+
+### 4. AI Insights and Visualization
+![AI Insights](screenshots/ai_insights.png)
+
+### 5. Query History
+![Query History](screenshots/query_history.png)
+
+
 **Built with Python, Streamlit, SQLite, Ollama, and Open-Source AI.**
