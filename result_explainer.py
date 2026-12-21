@@ -1,9 +1,12 @@
+import streamlit as st
 
-import requests
+MODEL = "gemma4:31b"
+OLLAMA_URL = "https://ollama.com/api/chat"
 
-MODEL = "qwen2.5-coder:3b"
-
-OLLAMA_URL = "http://localhost:11434/api/chat"
+HEADERS = {
+    "Authorization": f"Bearer {st.secrets['OLLAMA_API_KEY']}",
+    "Content-Type": "application/json"
+}
 
 
 def explain_results(question, columns, rows):
@@ -30,6 +33,7 @@ Keep the explanation concise.
 
         response = requests.post(
             OLLAMA_URL,
+            headers=HEADERS,
             json={
                 "model": MODEL,
                 "messages": [

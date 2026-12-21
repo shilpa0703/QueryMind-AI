@@ -11,9 +11,16 @@ from schema_reader import get_database_schema
 # Project database location
 DB_PATH = Path(__file__).resolve().parent / "sales.db"
 
-# Ollama configuration
-MODEL = "qwen2.5-coder:3b"
-OLLAMA_URL = "http://localhost:11434/api/chat"
+import streamlit as st
+
+MODEL = "gemma4:31b"
+OLLAMA_URL = "https://ollama.com/api/chat"
+
+HEADERS = {
+    "Authorization": f"Bearer {st.secrets['OLLAMA_API_KEY']}",
+    "Content-Type": "application/json"
+}
+
 
 
 # --------------------------------
@@ -44,8 +51,9 @@ RULES:
 """
 
     response = requests.post(
-        OLLAMA_URL,
-        json={
+    OLLAMA_URL,
+    headers=HEADERS,
+    json={
             "model": MODEL,
             "messages": [
                 {
