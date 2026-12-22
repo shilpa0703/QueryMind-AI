@@ -1,27 +1,15 @@
 
 import pytest
-from unittest.mock import Mock
-
 import result_explainer
 
 
 # Test 1: Generate a successful explanation
 def test_explain_results_success(monkeypatch):
 
-    mock_response = Mock()
-
-    mock_response.json.return_value = {
-        "message": {
-            "content": "Diya ordered the highest quantity."
-        }
-    }
-
-    mock_response.raise_for_status.return_value = None
-
     monkeypatch.setattr(
-        result_explainer.requests,
-        "post",
-        lambda *args, **kwargs: mock_response
+        result_explainer,
+        "generate_text",
+        lambda **kwargs: "Diya ordered the highest quantity."
     )
 
     result = result_explainer.explain_results(
@@ -33,49 +21,29 @@ def test_explain_results_success(monkeypatch):
     assert result == "Diya ordered the highest quantity."
 
 
-# Test 2: Handle missing message
-def test_missing_message(monkeypatch):
+# Test 2: Handle empty database results
+def test_empty_results():
 
-    mock_response = Mock()
-
-    mock_response.json.return_value = {}
-
-    mock_response.raise_for_status.return_value = None
-
-    monkeypatch.setattr(
-        result_explainer.requests,
-        "post",
-        lambda *args, **kwargs: mock_response
+    result = result_explainer.explain_results(
+        "Show customers",
+        ["name"],
+        []
     )
 
-    with pytest.raises(RuntimeError, match="Invalid Ollama response"):
-        result_explainer.explain_results(
-            "Show customers",
-            ["name"],
-            [("Diya",)]
-        )
+    assert "no matching records" in result
 
 
 # Test 3: Handle empty explanation
 def test_empty_explanation(monkeypatch):
 
-    mock_response = Mock()
-
-    mock_response.json.return_value = {
-        "message": {
-            "content": ""
-        }
-    }
-
-    mock_response.raise_for_status.return_value = None
-
     monkeypatch.setattr(
-        result_explainer.requests,
-        "post",
-        lambda *args, **kwargs: mock_response
+        result_explainer,
+        "generate_text",
+        lambda **kwargs: ""
     )
 
     with pytest.raises(RuntimeError, match="empty explanation"):
+
         result_explainer.explain_results(
             "Show customers",
             ["name"],
@@ -83,19 +51,23 @@ def test_empty_explanation(monkeypatch):
         )
 
 
-# Test 4: Handle Ollama connection error
+# Test 4: Handle Groq connection error
 def test_connection_error(monkeypatch):
 
-    def mock_post(*args, **kwargs):
-        raise result_explainer.requests.exceptions.ConnectionError()
+    def mock_generate_text(**kwargs):
+        raise RuntimeError("Groq connection failed")
 
     monkeypatch.setattr(
-        result_explainer.requests,
-        "post",
-        mock_post
+        result_explainer,
+        "generate_text",
+        mock_generate_text
     )
 
-    with pytest.raises(RuntimeError, match="Cannot connect to Ollama"):
+    with pytest.raises(
+        RuntimeError,
+        match="Groq connection failed"
+    ):
+
         result_explainer.explain_results(
             "Show products",
             ["product_name"],
@@ -103,19 +75,23 @@ def test_connection_error(monkeypatch):
         )
 
 
-# Test 5: Handle Ollama timeout
-def test_timeout_error(monkeypatch):
+# Test 5: Handle API errors
+def test_api_error(monkeypatch):
 
-    def mock_post(*args, **kwargs):
-        raise result_explainer.requests.exceptions.Timeout()
+    def mock_generate_text(**kwargs):
+        raise RuntimeError("API request failed")
 
     monkeypatch.setattr(
-        result_explainer.requests,
-        "post",
-        mock_post
+        result_explainer,
+        "generate_text",
+        mock_generate_text
     )
 
-    with pytest.raises(RuntimeError, match="too long to respond"):
+    with pytest.raises(
+        RuntimeError,
+        match="API request failed"
+    ):
+
         result_explainer.explain_results(
             "Show products",
             ["product_name"],
@@ -123,24 +99,29 @@ def test_timeout_error(monkeypatch):
         )
 
 
-# Test 6: Handle HTTP error
-def test_http_error(monkeypatch):
+# Test 6: Verify prompts are passed correctly
+def test_prompt_arguments(monkeypatch):
 
-    mock_response = Mock()
+    captured = {}
 
-    mock_response.raise_for_status.side_effect = (
-        result_explainer.requests.exceptions.HTTPError()
-    )
+    def mock_generate_text(system_prompt, user_prompt):
+
+        captured["system"] = system_prompt
+        captured["user"] = user_prompt
+
+        return "Diya ordered the highest quantity."
 
     monkeypatch.setattr(
-        result_explainer.requests,
-        "post",
-        lambda *args, **kwargs: mock_response
+        result_explainer,
+        "generate_text",
+        mock_generate_text
     )
 
-    with pytest.raises(RuntimeError, match="Ollama API error"):
-        result_explainer.explain_results(
-            "Show products",
-            ["product_name"],
-            [("Laptop",)]
-        )
+    result_explainer.explain_results(
+        "Who ordered the most?",
+        ["name", "quantity"],
+        [("Diya", 5), ("Aarav", 3)]
+    )
+
+    assert "data analyst" in captured["system"].lower()
+    assert "Who ordered the most?" in captured["user"]
