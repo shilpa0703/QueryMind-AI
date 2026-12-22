@@ -1,7 +1,8 @@
 
 streamlit
 pandas
-requests
+groq
+python-dotenv
 sqlglot
 pytest
 pytest-cov

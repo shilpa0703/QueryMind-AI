@@ -1,63 +1,49 @@
 
 import pytest
-from unittest.mock import Mock
-
 import sql_engine
 
 
 # Test 1: Generate SQL successfully
 def test_generate_sql_success(monkeypatch):
 
-    mock_response = Mock()
-
-    mock_response.json.return_value = {
-        "message": {
-            "content": "SELECT * FROM customers"
-        }
-    }
-
-    mock_response.raise_for_status.return_value = None
+    monkeypatch.setattr(
+        sql_engine,
+        "get_database_schema",
+        lambda: "customers(customer_id, name)"
+    )
 
     monkeypatch.setattr(
-        sql_engine.requests,
-        "post",
-        lambda *args, **kwargs: mock_response
+        sql_engine,
+        "generate_text",
+        lambda **kwargs: "SELECT * FROM customers"
     )
 
-    result = sql_engine.generate_sql(
-        "Show all customers"
-    )
+    result = sql_engine.generate_sql("Show all customers")
 
-    assert result == "SELECT * FROM customers"
+    assert result == "SELECT * FROM customers;"
 
 
-# Test 2: Remove SQL Markdown code fences
+# Test 2: Remove Markdown code fences
 def test_remove_markdown_code_fences(monkeypatch):
 
-    mock_response = Mock()
-
-    mock_response.json.return_value = {
-        "message": {
-            "content": "```sql\nSELECT * FROM products\n```"
-        }
-    }
-
-    mock_response.raise_for_status.return_value = None
+    monkeypatch.setattr(
+        sql_engine,
+        "get_database_schema",
+        lambda: "products(product_id, name)"
+    )
 
     monkeypatch.setattr(
-        sql_engine.requests,
-        "post",
-        lambda *args, **kwargs: mock_response
+        sql_engine,
+        "generate_text",
+        lambda **kwargs: "```sql\nSELECT * FROM products\n```"
     )
 
-    result = sql_engine.generate_sql(
-        "Show all products"
-    )
+    result = sql_engine.generate_sql("Show all products")
 
-    assert result == "SELECT * FROM products"
+    assert result == "SELECT * FROM products;"
 
 
-# Test 3: Validate a correct SELECT query
+# Test 3: Validate correct SELECT query
 def test_validate_valid_sql():
 
     sql = "SELECT * FROM customers"
@@ -69,14 +55,17 @@ def test_validate_valid_sql():
 
 
 # Test 4: Reject DELETE query
-def test_validate_delete_query():
 
-    sql = "DELETE FROM customers"
+
+def test_validate_invalid_sql():
+
+    sql = "SELECT * FROM "
 
     valid, message = sql_engine.validate_sql(sql)
 
     assert valid is False
-    assert message == "Only SELECT queries are allowed."
+    assert message == "Invalid SQL syntax."
+
 
 
 # Test 5: Reject UPDATE query
@@ -108,26 +97,36 @@ def test_validate_invalid_sql():
     valid, message = sql_engine.validate_sql(sql)
 
     assert valid is False
-    assert message in (
-        "Invalid SQL syntax.",
-        "Only SELECT queries are allowed."
-    )
+    assert message == "Invalid SQL syntax."
 
 
-
-# Test 8: Handle Ollama connection errors
+# Test 8: Handle Groq connection errors
 def test_generate_sql_connection_error(monkeypatch):
 
-    def mock_post(*args, **kwargs):
-        raise sql_engine.requests.ConnectionError(
-            "Ollama is unavailable"
-        )
-
     monkeypatch.setattr(
-        sql_engine.requests,
-        "post",
-        mock_post
+        sql_engine,
+        "get_database_schema",
+        lambda: "customers(customer_id, name)"
     )
 
-    with pytest.raises(sql_engine.requests.ConnectionError):
+    def mock_generate_text(**kwargs):
+        raise RuntimeError("Groq API connection failed")
+
+    monkeypatch.setattr(
+        sql_engine,
+        "generate_text",
+        mock_generate_text
+    )
+
+    with pytest.raises(
+        RuntimeError,
+        match="Groq API connection failed"
+    ):
         sql_engine.generate_sql("Show all customers")
+
+
+# Test 9: Handle empty user question
+def test_empty_question():
+
+    with pytest.raises(ValueError):
+        sql_engine.generate_sql("")

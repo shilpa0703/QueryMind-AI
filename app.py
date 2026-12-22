@@ -592,8 +592,8 @@ elif page == "ℹ️ About QueryMind":
 
     technologies = [
         ("Python", "Core programming language"),
-        ("Ollama", "Local AI model execution"),
-        ("Qwen 2.5 Coder", "SQL generation and AI explanations"),
+        ("Groq", "Fast cloud LLM interface"),
+        ("GPT-OSS 20B", "SQL generation and AI explanations"),
         ("SQLite", "Database management"),
         ("SQLGlot", "SQL parsing and validation"),
         ("Pandas", "Data analysis and CSV export"),
@@ -637,6 +637,6 @@ elif page == "ℹ️ About QueryMind":
 st.divider()
 
 st.caption(
-    "🧠 QueryMind AI | Python | Ollama | SQLite | "
+    "🧠 QueryMind AI | Python | Groq | SQLite | "
     "SQLGlot | Pandas | Streamlit"
 )

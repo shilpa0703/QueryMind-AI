@@ -3,12 +3,12 @@
 
 QueryMind AI is an intelligent database assistant that allows users to interact with databases using natural language instead of writing SQL queries manually.
 
-Powered by a locally running Large Language Model (LLM) through Ollama, QueryMind converts English questions into SQL queries, executes validated read-only queries, visualizes results, and provides AI-generated explanations.
+Powered by fast cloud Large Language Model (LLM) inference through the Groq API, QueryMind converts English questions into SQL queries, executes validated read-only queries, visualizes results, and provides AI-generated explanations.
 
 ## ✨ Features
 
 - **Natural Language to SQL:** Convert everyday English questions into SQL queries.
-- **AI-Powered SQL Generation:** Uses Qwen 2.5 Coder through Ollama.
+- **AI-Powered SQL Generation:** Uses `openai/gpt-oss-20b` via the Groq Cloud API.
 - **SQL Validation:** Validates generated SQL and blocks unsafe operations.
 - **Read-Only Database Execution:** Protects database records from modifications.
 - **AI Result Explanation:** Explains query results in simple English.
@@ -23,8 +23,8 @@ Powered by a locally running Large Language Model (LLM) through Ollama, QueryMin
 | Technology | Purpose |
 |---|---|
 | Python | Core programming language |
-| Ollama | Local LLM execution |
-| Qwen 2.5 Coder | SQL generation and explanations |
+| Groq | Fast cloud LLM inference |
+| GPT-OSS 20B | SQL generation and explanations |
 | SQLite | Database |
 | SQLGlot | SQL parsing and validation |
 | Pandas | Data processing |
@@ -35,7 +35,7 @@ Powered by a locally running Large Language Model (LLM) through Ollama, QueryMin
 
 1. User enters a question in natural language.
 2. Schema Reader retrieves database information.
-3. SQL Engine sends the question and schema to Ollama.
+3. SQL Engine sends the question and schema to the Groq API via `groq_client.py`.
 4. The AI generates an SQL query.
 5. SQL Validator checks the generated query.
 6. Query Executor executes the validated query against SQLite.
@@ -49,6 +49,7 @@ Powered by a locally running Large Language Model (LLM) through Ollama, QueryMin
 QueryMind/
 │
 ├── app.py
+├── groq_client.py
 ├── database.py
 ├── schema_reader.py
 ├── sql_engine.py
@@ -62,6 +63,7 @@ QueryMind/
 ├── README.md
 │
 └── tests/
+    ├── test_groq.py
     ├── test_sql_validator.py
     ├── test_query_executor.py
     ├── test_sql_engine.py
@@ -96,19 +98,16 @@ venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-### 4. Install and configure Ollama
+### 4. Configure Groq API Key
 
-Download Ollama from:
+Create a `.env` file in the root directory (or configure Streamlit Secrets for cloud deployment) and add your Groq API key:
 
-https://ollama.com/
-
-Pull the required model:
-
-```bash
-ollama pull qwen2.5-coder:3b
+```env
+GROQ_API_KEY=your_groq_api_key_here
+GROQ_MODEL=openai/gpt-oss-20b
 ```
 
-Make sure Ollama is running before using QueryMind.
+*(Note: `GROQ_MODEL` is optional and defaults to `openai/gpt-oss-20b`.)*
 
 ### 5. Initialize the database
 
@@ -167,7 +166,6 @@ This is an educational portfolio project, not a production-hardened database ser
 - Improved SQL generation accuracy.
 - User authentication and role-based access.
 - Query performance optimization.
-- Cloud deployment.
 - Advanced analytics and visualizations.
 
 ## 👩‍💻 Project Purpose
@@ -194,4 +192,4 @@ QueryMind AI was developed as a hands-on AI engineering portfolio project to exp
 ![Query History](screenshots/query_history.png)
 
 
-**Built with Python, Streamlit, SQLite, Ollama, and Open-Source AI.**
+**Built with Python, Streamlit, SQLite, Groq, and Open-Source AI.**
